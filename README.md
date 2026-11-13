@@ -77,15 +77,15 @@ let solutions = solver.solve_top_k(&cube, 5);
 | `CubeMove` enum (18 moves) | ✅ Done |
 | Face rotations: R, L, U, D, F, B | ✅ Done |
 | Validity checks (`is_valid_state`) | ✅ Done |
-| `apply_move()` | 🚧 In progress |
-| `parse_formula()` | 🚧 In progress |
-| `is_valid_rotate_string()` | 🚧 In progress |
-| Scramble generator | 📋 Planned |
+| `apply_move()` | ✅ Done |
+| `parse_formula()` | ✅ Done |
+| `is_valid_rotate_string()` | ✅ Done |
+| Scramble generator | 🚧 In progress |
 | IDA\* solver (single solution) | 📋 Planned |
 | Optimal multi-solution (bidirectional BFS) | 📋 Planned |
 | Visualization (CLI / WebAssembly) | 📋 Planned |
 | Heise solver (blockbuilding, no algorithms) | 📋 Planned |
-| CFOP / Roux solver | 📋 Planned |
+| Other blockbuilding methods solver | 📋 Planned |
 
 ## Development Roadmap
 
