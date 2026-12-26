@@ -55,7 +55,7 @@ pub trait CubeInterface: CubeOperator {
         }
         self
     }
-    fn apply_rotate_string(&mut self, rot_str: &str) -> Result<&mut Self, String> {
+    fn apply_move_string(&mut self, rot_str: &str) -> Result<&mut Self, String> {
         if !Self::is_valid_rotate_string(rot_str) {
             return Err(format!("Invalid rotation string format: {}", rot_str));
         }
@@ -74,7 +74,7 @@ pub struct CubeState {
 }
 
 impl CubeState {
-    fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             c_orientation: [0; 8],
             c_permutation: [0, 1, 2, 3, 4, 5, 6, 7],
@@ -83,7 +83,7 @@ impl CubeState {
         }
     }
 
-    fn set_state(
+    pub fn set_state(
         c_orientation: [u8; 8],
         c_permutation: [u8; 8],
         e_orientation: [u8; 12],
@@ -1028,7 +1028,7 @@ mod tests {
     fn apply_rotate_string() -> Result<(), String> {
         let mut cube0 = init();
         let mut cube1 = init();
-        let _ = cube0.apply_rotate_string("D2L'FUR2B'R")?;
+        let _ = cube0.apply_move_string("D2L'FUR2B'R")?;
         cube1.d().d().l().l().l().f().u().r().r().b().b().b().r();
         assert_eq!(cube0, cube1);
         Ok(())
@@ -1076,13 +1076,10 @@ mod tests {
         );
     }
 
-    /// Ja-perm (L' U' L F L' U' L U L F' L2 U L U)은 코너 1↔2, 엣지 1↔2만 교환하고
-    /// 모든 코너·엣지 방향을 0으로 유지해야 한다.
-    /// `l()`과 `f()`의 +1/+2 부호 기준이 반대라 현재 **실패**한다.
     #[test]
     fn ja_perm_preserves_corner_orientation() -> Result<(), String> {
         let mut cube = init();
-        cube.apply_rotate_string("L'U'LFL'U'LULF'L2ULU")?;
+        cube.apply_move_string("L'U'LFL'U'LULF'L2ULU")?;
         assert_eq!(cube.c_permutation, [0, 2, 1, 3, 4, 5, 6, 7]);
         assert_eq!(
             cube.c_orientation, [0; 8],
@@ -1092,12 +1089,10 @@ mod tests {
         Ok(())
     }
 
-    /// F B' U2 F' B D2는 모든 코너 방향을 0으로 유지해야 한다.
-    /// `b()`와 `f()`의 +1/+2 부호 기준이 반대라 현재 **실패**한다.
     #[test]
     fn fb_u2_fb_d2_preserves_corner_orientation() -> Result<(), String> {
         let mut cube = init();
-        cube.apply_rotate_string("FB'U2F'BD2")?;
+        cube.apply_move_string("FB'U2F'BD2")?;
         assert_eq!(
             cube.c_orientation, [0; 8],
             "F B' U2 F' B D2 must preserve corner orientation (F/B sign consistency)"
@@ -1109,7 +1104,7 @@ mod tests {
     #[test]
     fn checkerboard_preserves_corner_orientation() -> Result<(), String> {
         let mut cube = init();
-        cube.apply_rotate_string("R2L2F2B2U2D2")?;
+        cube.apply_move_string("R2L2F2B2U2D2")?;
         assert_eq!(cube.c_permutation, [0, 1, 2, 3, 4, 5, 6, 7]);
         assert_eq!(
             cube.c_orientation, [0; 8],
@@ -1119,12 +1114,10 @@ mod tests {
         Ok(())
     }
 
-    /// 슈퍼플립은 모든 코너를 원래 위치·방향(0)에 두고 12개 엣지 방향만 모두 1로 뒤집어야 한다.
-    /// `r()`, `l()`, `b()`의 코너 방향 불일치로 인해 현재 **실패**한다.
     #[test]
     fn superflip_preserves_corners_and_flips_all_edges() -> Result<(), String> {
         let mut cube = init();
-        cube.apply_rotate_string("UR2FBRB2RU2LB2RU'D'R2FR'LB2U2F2")?;
+        cube.apply_move_string("UR2FBRB2RU2LB2RU'D'R2FR'LB2U2F2")?;
         assert_eq!(cube.c_permutation, [0, 1, 2, 3, 4, 5, 6, 7]);
         assert_eq!(
             cube.c_orientation, [0; 8],
