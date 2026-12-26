@@ -121,10 +121,10 @@ impl CubeOperator for CubeState {
             co[1],
             co[2],
             (co[0] + 1) % 3,
-            (co[7] + 2) % 3,
+            (co[7] + 1) % 3,
             co[5],
             co[6],
-            (co[3] + 1) % 3,
+            (co[3] + 2) % 3,
         ];
         self.e_permutation = [
             ep[8], ep[1], ep[2], ep[3], ep[11], ep[5], ep[6], ep[7], ep[4], ep[9], ep[10], ep[0],
@@ -144,12 +144,12 @@ impl CubeOperator for CubeState {
         self.c_permutation = [cp[0], cp[2], cp[6], cp[3], cp[4], cp[1], cp[5], cp[7]];
         self.c_orientation = [
             co[0],
-            (co[2] + 2) % 3,
-            (co[6] + 1) % 3,
+            (co[2] + 1) % 3,
+            (co[6] + 2) % 3,
             co[3],
             co[4],
-            (co[1] + 1) % 3,
-            (co[5] + 2) % 3,
+            (co[1] + 2) % 3,
+            (co[5] + 1) % 3,
             co[7],
         ];
         self.e_permutation = [
@@ -242,12 +242,12 @@ impl CubeOperator for CubeState {
         self.c_orientation = [
             co[0],
             co[1],
-            (co[3] + 2) % 3,
-            (co[7] + 1) % 3,
+            (co[3] + 1) % 3,
+            (co[7] + 2) % 3,
             co[4],
             co[5],
-            (co[2] + 1) % 3,
-            (co[6] + 2) % 3,
+            (co[2] + 2) % 3,
+            (co[6] + 1) % 3,
         ];
         self.e_permutation = [
             ep[0], ep[1], ep[2], ep[11], ep[4], ep[5], ep[6], ep[10], ep[8], ep[9], ep[3], ep[7],
@@ -536,7 +536,7 @@ mod tests {
             c.r();
             c
         };
-        assert_eq!(cube.c_orientation, [2, 0, 0, 1, 2, 0, 0, 1]);
+        assert_eq!(cube.c_orientation, [2, 0, 0, 1, 1, 0, 0, 2]);
     }
 
     #[test]
@@ -582,7 +582,7 @@ mod tests {
             c.l();
             c
         };
-        assert_eq!(cube.c_orientation, [0, 2, 1, 0, 0, 1, 2, 0]);
+        assert_eq!(cube.c_orientation, [0, 1, 2, 0, 0, 2, 1, 0]);
     }
 
     #[test]
@@ -724,7 +724,7 @@ mod tests {
             c.b();
             c
         };
-        assert_eq!(cube.c_orientation, [0, 0, 2, 1, 0, 0, 1, 2]);
+        assert_eq!(cube.c_orientation, [0, 0, 1, 2, 0, 0, 2, 1]);
     }
 
     #[test]
@@ -1031,6 +1031,107 @@ mod tests {
         let _ = cube0.apply_rotate_string("D2L'FUR2B'R")?;
         cube1.d().d().l().l().l().f().u().r().r().b().b().b().r();
         assert_eq!(cube0, cube1);
+        Ok(())
+    }
+
+    // ── 코너 방향 일관성 (U/D 기준축 불변성) ────────────────────────────────
+
+    #[test]
+    fn r2_preserves_corner_orientation() {
+        let mut cube = init();
+        cube.r().r();
+        assert_eq!(
+            cube.c_orientation, [0; 8],
+            "R2 must preserve corner orientation"
+        );
+    }
+
+    #[test]
+    fn l2_preserves_corner_orientation() {
+        let mut cube = init();
+        cube.l().l();
+        assert_eq!(
+            cube.c_orientation, [0; 8],
+            "L2 must preserve corner orientation"
+        );
+    }
+
+    #[test]
+    fn f2_preserves_corner_orientation() {
+        let mut cube = init();
+        cube.f().f();
+        assert_eq!(
+            cube.c_orientation, [0; 8],
+            "F2 must preserve corner orientation"
+        );
+    }
+
+    #[test]
+    fn b2_preserves_corner_orientation() {
+        let mut cube = init();
+        cube.b().b();
+        assert_eq!(
+            cube.c_orientation, [0; 8],
+            "B2 must preserve corner orientation"
+        );
+    }
+
+    /// Ja-perm (L' U' L F L' U' L U L F' L2 U L U)은 코너 1↔2, 엣지 1↔2만 교환하고
+    /// 모든 코너·엣지 방향을 0으로 유지해야 한다.
+    /// `l()`과 `f()`의 +1/+2 부호 기준이 반대라 현재 **실패**한다.
+    #[test]
+    fn ja_perm_preserves_corner_orientation() -> Result<(), String> {
+        let mut cube = init();
+        cube.apply_rotate_string("L'U'LFL'U'LULF'L2ULU")?;
+        assert_eq!(cube.c_permutation, [0, 2, 1, 3, 4, 5, 6, 7]);
+        assert_eq!(
+            cube.c_orientation, [0; 8],
+            "Ja-perm must preserve corner orientation (L/F sign consistency)"
+        );
+        assert_eq!(cube.e_orientation, [0; 12]);
+        Ok(())
+    }
+
+    /// F B' U2 F' B D2는 모든 코너 방향을 0으로 유지해야 한다.
+    /// `b()`와 `f()`의 +1/+2 부호 기준이 반대라 현재 **실패**한다.
+    #[test]
+    fn fb_u2_fb_d2_preserves_corner_orientation() -> Result<(), String> {
+        let mut cube = init();
+        cube.apply_rotate_string("FB'U2F'BD2")?;
+        assert_eq!(
+            cube.c_orientation, [0; 8],
+            "F B' U2 F' B D2 must preserve corner orientation (F/B sign consistency)"
+        );
+        assert_eq!(cube.e_orientation, [0; 12]);
+        Ok(())
+    }
+
+    #[test]
+    fn checkerboard_preserves_corner_orientation() -> Result<(), String> {
+        let mut cube = init();
+        cube.apply_rotate_string("R2L2F2B2U2D2")?;
+        assert_eq!(cube.c_permutation, [0, 1, 2, 3, 4, 5, 6, 7]);
+        assert_eq!(
+            cube.c_orientation, [0; 8],
+            "Checkerboard must preserve corner orientation"
+        );
+        assert_eq!(cube.e_orientation, [0; 12]);
+        Ok(())
+    }
+
+    /// 슈퍼플립은 모든 코너를 원래 위치·방향(0)에 두고 12개 엣지 방향만 모두 1로 뒤집어야 한다.
+    /// `r()`, `l()`, `b()`의 코너 방향 불일치로 인해 현재 **실패**한다.
+    #[test]
+    fn superflip_preserves_corners_and_flips_all_edges() -> Result<(), String> {
+        let mut cube = init();
+        cube.apply_rotate_string("UR2FBRB2RU2LB2RU'D'R2FR'LB2U2F2")?;
+        assert_eq!(cube.c_permutation, [0, 1, 2, 3, 4, 5, 6, 7]);
+        assert_eq!(
+            cube.c_orientation, [0; 8],
+            "Superflip must preserve corner orientation"
+        );
+        assert_eq!(cube.e_permutation, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+        assert_eq!(cube.e_orientation, [1; 12]);
         Ok(())
     }
 }

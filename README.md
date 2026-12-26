@@ -107,8 +107,6 @@ Standard twist deltas on 90° clockwise face turns (by destination slot, `new_co
 - **`R`**: `0:+2, 3:+1, 4:+1, 7:+2`
 - **`L`**: `1:+1, 2:+2, 5:+2, 6:+1`
 
-> **Note:** In the current `src/core.rs` implementation, `f()` follows the table above, whereas `l()` and `b()` use the opposite `+1`/`+2` sign convention and `r()` currently swaps indices `4` and `7` (`4:+2, 7:+1` instead of `4:+1, 7:+2`, causing `R2` to leave `c_orientation = [1, 0, 0, 0, 0, 0, 0, 2]`). The exact per-move values currently implemented in `src/core.rs` are listed in the rotation table below.
-
 #### Edge Orientation (`e_orientation`)
 
 Uses the standard **`<U, D, R, L, F2, B2>` (ZZ / Heise / Kociemba)** edge orientation (`mod 2`):
