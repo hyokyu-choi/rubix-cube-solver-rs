@@ -357,8 +357,11 @@ fn convert_char_to_move(move_char: char, suffix: Option<char>) -> Result<CubeMov
         ('L', Some('\'')) => Ok(CubeMove::LPrime),
         ('F', Some('\'')) => Ok(CubeMove::FPrime),
         ('B', Some('\'')) => Ok(CubeMove::BPrime),
-        (_, Some(suf_char)) => Err(format!("Invalid rotation string format: {}{}", move_char, suf_char)),
-        (_, _) => Err(format!("Invalid rotation string format: {}", move_char)),
+        (_, Some(suf_char)) => Err(format!(
+            "Invalid cube move string format: {}{}",
+            move_char, suf_char
+        )),
+        (_, _) => Err(format!("Invalid cube move string format: {}", move_char)),
     }
 }
 
@@ -371,7 +374,7 @@ fn convert_str_to_moves(move_str: &str) -> Result<Vec<CubeMove>, String> {
         if move_char == ' ' {
             continue;
         } else if !cube_moves.contains(move_char) {
-            return Err(format!("Invalid rotation string format: {}", move_str))
+            return Err(format!("Invalid cube moves string format: {}", move_str));
         }
         let suffix = moves_char.next_if(|&next_c| next_c == '2' || next_c == '\'');
 
@@ -907,10 +910,24 @@ mod tests {
         // 1. 기본 18개 회전 기호 전체 매핑 검증 (공백 포함)
         let all_moves_str = "U D R L F B U2 D2 R2 L2 F2 B2 U' D' R' L' F' B'";
         let expected = vec![
-            CubeMove::U, CubeMove::D, CubeMove::R, CubeMove::L, CubeMove::F, CubeMove::B,
-            CubeMove::U2, CubeMove::D2, CubeMove::R2, CubeMove::L2, CubeMove::F2, CubeMove::B2,
-            CubeMove::UPrime, CubeMove::DPrime, CubeMove::RPrime,
-            CubeMove::LPrime, CubeMove::FPrime, CubeMove::BPrime,
+            CubeMove::U,
+            CubeMove::D,
+            CubeMove::R,
+            CubeMove::L,
+            CubeMove::F,
+            CubeMove::B,
+            CubeMove::U2,
+            CubeMove::D2,
+            CubeMove::R2,
+            CubeMove::L2,
+            CubeMove::F2,
+            CubeMove::B2,
+            CubeMove::UPrime,
+            CubeMove::DPrime,
+            CubeMove::RPrime,
+            CubeMove::LPrime,
+            CubeMove::FPrime,
+            CubeMove::BPrime,
         ];
         assert_eq!(convert_str_to_moves(all_moves_str), Ok(expected));
 
@@ -956,15 +973,15 @@ mod tests {
         assert_eq!(convert_char_to_move('R', Some('2')), Ok(CubeMove::R2));
         assert_eq!(
             convert_char_to_move('X', Some('\'')),
-            Err(String::from("Invalid rotation string format: X'"))
+            Err(String::from("Invalid cube move string format: X'"))
         );
         assert_eq!(
             convert_char_to_move('R', Some('3')),
-            Err(String::from("Invalid rotation string format: R3"))
+            Err(String::from("Invalid cube move string format: R3"))
         );
         assert_eq!(
             convert_char_to_move('X', None),
-            Err(String::from("Invalid rotation string format: X"))
+            Err(String::from("Invalid cube move string format: X"))
         );
     }
 
