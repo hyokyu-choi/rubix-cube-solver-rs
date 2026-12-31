@@ -46,7 +46,6 @@ pub enum CubeMove {
 }
 
 pub trait CubeInterface: CubeOperator {
-    fn is_valid_rotate_string(rot_str: &str) -> bool;
     fn apply_move(&mut self, mv: CubeMove) -> &mut Self;
     fn apply_moves(&mut self, moves: &[CubeMove]) -> &mut Self {
         for &mv in moves {
@@ -55,10 +54,7 @@ pub trait CubeInterface: CubeOperator {
         self
     }
     fn apply_move_string(&mut self, rot_str: &str) -> Result<&mut Self, String> {
-        if !Self::is_valid_rotate_string(rot_str) {
-            return Err(format!("Invalid rotation string format: {}", rot_str));
-        }
-        let moves = str_to_moves(rot_str)?;
+        let moves = convert_str_to_moves(rot_str)?;
         self.apply_moves(&moves);
         Ok(self)
     }
@@ -317,29 +313,6 @@ impl CubeOperator for CubeState {
 }
 
 impl CubeInterface for CubeState {
-    fn is_valid_rotate_string(rot_str: &str) -> bool {
-        let cube_moves = "UDRLFB";
-        let mut temp: Option<char> = Option::None;
-        for c in rot_str.chars() {
-            if let Some(_) = temp {
-                if c == '2' || c == '\'' {
-                    temp = None;
-                } else if cube_moves.contains(c) {
-                    temp = Some(c);
-                } else {
-                    return false;
-                }
-                continue;
-            } else {
-                if cube_moves.contains(c) {
-                    temp = Some(c);
-                } else {
-                    return false;
-                }
-            }
-        }
-        true
-    }
     fn apply_move(&mut self, mv: CubeMove) -> &mut Self {
         match mv {
             CubeMove::U => self.u(),
@@ -364,7 +337,7 @@ impl CubeInterface for CubeState {
     }
 }
 
-fn char_to_move(move_char: char, suffix: Option<char>) -> Result<CubeMove, String> {
+fn convert_char_to_move(move_char: char, suffix: Option<char>) -> Result<CubeMove, String> {
     match (move_char, suffix) {
         ('U', None) => Ok(CubeMove::U),
         ('D', None) => Ok(CubeMove::D),
@@ -389,7 +362,7 @@ fn char_to_move(move_char: char, suffix: Option<char>) -> Result<CubeMove, Strin
     }
 }
 
-fn str_to_moves(move_str: &str) -> Result<Vec<CubeMove>, String> {
+fn convert_str_to_moves(move_str: &str) -> Result<Vec<CubeMove>, String> {
     let cube_moves = "UDRLFB";
     let mut moves = Vec::new();
     let mut moves_char = move_str.chars().peekable();
@@ -402,7 +375,7 @@ fn str_to_moves(move_str: &str) -> Result<Vec<CubeMove>, String> {
         }
         let suffix = moves_char.next_if(|&next_c| next_c == '2' || next_c == '\'');
 
-        moves.push(char_to_move(move_char, suffix)?);
+        moves.push(convert_char_to_move(move_char, suffix)?);
     }
     Ok(moves)
 }
@@ -930,28 +903,69 @@ mod tests {
     }
 
     #[test]
-    fn valid_rotate_string() {
-        let rot_str = "RUR'U'";
-        assert!(CubeState::is_valid_rotate_string(rot_str));
+    fn test_str_to_moves_valid() {
+        // 1. 기본 18개 회전 기호 전체 매핑 검증 (공백 포함)
+        let all_moves_str = "U D R L F B U2 D2 R2 L2 F2 B2 U' D' R' L' F' B'";
+        let expected = vec![
+            CubeMove::U, CubeMove::D, CubeMove::R, CubeMove::L, CubeMove::F, CubeMove::B,
+            CubeMove::U2, CubeMove::D2, CubeMove::R2, CubeMove::L2, CubeMove::F2, CubeMove::B2,
+            CubeMove::UPrime, CubeMove::DPrime, CubeMove::RPrime,
+            CubeMove::LPrime, CubeMove::FPrime, CubeMove::BPrime,
+        ];
+        assert_eq!(convert_str_to_moves(all_moves_str), Ok(expected));
+
+        // 2. 공백 없이 붙어 있는 문자열 및 마지막 원소 수식어 없는 경우 검증
+        assert_eq!(
+            convert_str_to_moves("R2U'F"),
+            Ok(vec![CubeMove::R2, CubeMove::UPrime, CubeMove::F])
+        );
+
+        // 3. 앞뒤 및 연속된 다중 공백 처리 검증
+        assert_eq!(
+            convert_str_to_moves("  R   U'  "),
+            Ok(vec![CubeMove::R, CubeMove::UPrime])
+        );
+
+        // 4. 빈 문자열 및 공백만 있는 문자열 처리 검증
+        assert_eq!(convert_str_to_moves(""), Ok(vec![]));
+        assert_eq!(convert_str_to_moves("   "), Ok(vec![]));
     }
 
     #[test]
-    fn invalid_rotate_string() {
-        let rot_str = "'U'RUR22";
-        assert!(!CubeState::is_valid_rotate_string(rot_str));
+    fn test_str_to_moves_invalid() {
+        // 1. 허용되지 않은 면 기호 또는 소문자
+        assert!(convert_str_to_moves("R X U").is_err());
+        assert!(convert_str_to_moves("r U").is_err());
+
+        // 2. 잘못된 수식어 ('3' 등)
+        assert!(convert_str_to_moves("R3").is_err());
+
+        // 3. 중복 수식어 ("R2'", "U''")
+        assert!(convert_str_to_moves("R2'").is_err());
+        assert!(convert_str_to_moves("U''").is_err());
+
+        // 4. 기호와 수식어 사이 공백 ("R 2") 및 수식어로 시작하는 경우
+        assert!(convert_str_to_moves("R 2").is_err());
+        assert!(convert_str_to_moves("'R").is_err());
+        assert!(convert_str_to_moves("2U").is_err());
     }
 
     #[test]
-    fn not_cube_move_string() {
-        let rot_str = "D2LPrimeFUR2BPrime";
-        assert!(!CubeState::is_valid_rotate_string(rot_str));
-    }
-
-    #[test]
-    fn parse_string_to_move_vector() {
-        let rot_str = "RUR'U'";
-        let rot_vec = vec![CubeMove::R, CubeMove::U, CubeMove::RPrime, CubeMove::UPrime];
-        assert_eq!(str_to_moves(rot_str), Ok(rot_vec));
+    fn test_char_to_move_direct() {
+        // 헬퍼 함수 단독 호출 및 에러 메시지 포맷 검증
+        assert_eq!(convert_char_to_move('R', Some('2')), Ok(CubeMove::R2));
+        assert_eq!(
+            convert_char_to_move('X', Some('\'')),
+            Err(String::from("Invalid rotation string format: X'"))
+        );
+        assert_eq!(
+            convert_char_to_move('R', Some('3')),
+            Err(String::from("Invalid rotation string format: R3"))
+        );
+        assert_eq!(
+            convert_char_to_move('X', None),
+            Err(String::from("Invalid rotation string format: X"))
+        );
     }
 
     #[test]
