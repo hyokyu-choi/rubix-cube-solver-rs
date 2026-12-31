@@ -1,87 +1,5 @@
 use std::fmt;
 
-fn str_to_moves(rot_str: &str) -> Result<Vec<CubeMove>, String> {
-    let cube_moves = "UDRLFB";
-    let mut temp: Option<char> = Option::None;
-    let mut mv = Vec::new();
-    let err = Err(format!("Invalid rotation string format: {}", rot_str));
-    for c in rot_str.chars() {
-        if let Some(t) = temp {
-            if c == '2' {
-                if t == 'U' {
-                    mv.push(CubeMove::U2);
-                } else if t == 'D' {
-                    mv.push(CubeMove::D2);
-                } else if t == 'R' {
-                    mv.push(CubeMove::R2);
-                } else if t == 'L' {
-                    mv.push(CubeMove::L2);
-                } else if t == 'F' {
-                    mv.push(CubeMove::F2);
-                } else if t == 'B' {
-                    mv.push(CubeMove::B2);
-                }
-                temp = None;
-            } else if c == '\'' {
-                if t == 'U' {
-                    mv.push(CubeMove::UPrime);
-                } else if t == 'D' {
-                    mv.push(CubeMove::DPrime);
-                } else if t == 'R' {
-                    mv.push(CubeMove::RPrime);
-                } else if t == 'L' {
-                    mv.push(CubeMove::LPrime);
-                } else if t == 'F' {
-                    mv.push(CubeMove::FPrime);
-                } else if t == 'B' {
-                    mv.push(CubeMove::BPrime);
-                }
-                temp = None;
-            } else if cube_moves.contains(c) {
-                if t == 'U' {
-                    mv.push(CubeMove::U);
-                } else if t == 'D' {
-                    mv.push(CubeMove::D);
-                } else if t == 'R' {
-                    mv.push(CubeMove::R);
-                } else if t == 'L' {
-                    mv.push(CubeMove::L);
-                } else if t == 'F' {
-                    mv.push(CubeMove::F);
-                } else if t == 'B' {
-                    mv.push(CubeMove::B);
-                }
-                temp = Some(c);
-            } else {
-                return err;
-            }
-            continue;
-        } else {
-            if cube_moves.contains(c) {
-                temp = Some(c);
-            } else {
-                return err;
-            }
-        }
-    }
-    if let Some(t) = temp {
-        if t == 'U' {
-            mv.push(CubeMove::U);
-        } else if t == 'D' {
-            mv.push(CubeMove::D);
-        } else if t == 'R' {
-            mv.push(CubeMove::R);
-        } else if t == 'L' {
-            mv.push(CubeMove::L);
-        } else if t == 'F' {
-            mv.push(CubeMove::F);
-        } else if t == 'B' {
-            mv.push(CubeMove::B);
-        }
-    }
-    Ok(mv)
-}
-
 pub trait CubeOperator {
     fn r(&mut self) -> &mut Self;
     fn l(&mut self) -> &mut Self;
@@ -445,6 +363,50 @@ impl CubeInterface for CubeState {
         }
     }
 }
+
+fn char_to_move(move_char: char, suffix: Option<char>) -> Result<CubeMove, String> {
+    match (move_char, suffix) {
+        ('U', None) => Ok(CubeMove::U),
+        ('D', None) => Ok(CubeMove::D),
+        ('R', None) => Ok(CubeMove::R),
+        ('L', None) => Ok(CubeMove::L),
+        ('F', None) => Ok(CubeMove::F),
+        ('B', None) => Ok(CubeMove::B),
+        ('U', Some('2')) => Ok(CubeMove::U2),
+        ('D', Some('2')) => Ok(CubeMove::D2),
+        ('R', Some('2')) => Ok(CubeMove::R2),
+        ('L', Some('2')) => Ok(CubeMove::L2),
+        ('F', Some('2')) => Ok(CubeMove::F2),
+        ('B', Some('2')) => Ok(CubeMove::B2),
+        ('U', Some('\'')) => Ok(CubeMove::UPrime),
+        ('D', Some('\'')) => Ok(CubeMove::DPrime),
+        ('R', Some('\'')) => Ok(CubeMove::RPrime),
+        ('L', Some('\'')) => Ok(CubeMove::LPrime),
+        ('F', Some('\'')) => Ok(CubeMove::FPrime),
+        ('B', Some('\'')) => Ok(CubeMove::BPrime),
+        (_, Some(suf_char)) => Err(format!("Invalid rotation string format: {}{}", move_char, suf_char)),
+        (_, _) => Err(format!("Invalid rotation string format: {}", move_char)),
+    }
+}
+
+fn str_to_moves(move_str: &str) -> Result<Vec<CubeMove>, String> {
+    let cube_moves = "UDRLFB";
+    let mut moves = Vec::new();
+    let mut moves_char = move_str.chars().peekable();
+
+    while let Some(move_char) = moves_char.next() {
+        if move_char == ' ' {
+            continue;
+        } else if !cube_moves.contains(move_char) {
+            return Err(format!("Invalid rotation string format: {}", move_str))
+        }
+        let suffix = moves_char.next_if(|&next_c| next_c == '2' || next_c == '\'');
+
+        moves.push(char_to_move(move_char, suffix)?);
+    }
+    Ok(moves)
+}
+
 
 #[cfg(test)]
 mod tests {
