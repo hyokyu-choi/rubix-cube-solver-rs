@@ -1,6 +1,6 @@
 use std::fmt;
 
-fn parse_formula(rot_str: &str) -> Result<Vec<CubeMove>, String> {
+fn str_to_moves(rot_str: &str) -> Result<Vec<CubeMove>, String> {
     let cube_moves = "UDRLFB";
     let mut temp: Option<char> = Option::None;
     let mut mv = Vec::new();
@@ -140,7 +140,7 @@ pub trait CubeInterface: CubeOperator {
         if !Self::is_valid_rotate_string(rot_str) {
             return Err(format!("Invalid rotation string format: {}", rot_str));
         }
-        let moves = parse_formula(rot_str)?;
+        let moves = str_to_moves(rot_str)?;
         self.apply_moves(&moves);
         Ok(self)
     }
@@ -989,7 +989,7 @@ mod tests {
     fn parse_string_to_move_vector() {
         let rot_str = "RUR'U'";
         let rot_vec = vec![CubeMove::R, CubeMove::U, CubeMove::RPrime, CubeMove::UPrime];
-        assert_eq!(parse_formula(rot_str), Ok(rot_vec));
+        assert_eq!(str_to_moves(rot_str), Ok(rot_vec));
     }
 
     #[test]
