@@ -383,6 +383,9 @@ fn convert_str_to_moves(move_str: &str) -> Result<Vec<CubeMove>, String> {
     Ok(moves)
 }
 
+fn reverse_moves(moves: &[CubeMove]) -> Vec<CubeMove> {
+    moves.iter().rev().copied().collect()
+}
 
 #[cfg(test)]
 mod tests {
